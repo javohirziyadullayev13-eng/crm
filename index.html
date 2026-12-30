@@ -12,6 +12,7 @@ button{margin-top:22px;height:48px;padding:0 24px;border:0;border-radius:10px;ba
 </style>
 <main><h1>UzChorva CRM</h1><p id="m" role="status">Ochilmoqda…</p><button id="r" hidden>Qayta urinish</button></main>
 <script>
+let kalit = null; try { const s = /^#saqla=([\w-]{43})~(.*)$/.exec(location.hash); if (s) { localStorage.setItem('crm_kalit', s[1]); history.replaceState(null, '', location.pathname + location.search + '#' + s[2]) } kalit = localStorage.getItem('crm_kalit') } catch { }
 const KANAL = 'crm-bbae69f0eae90ec880729d20', OCHIQ = { kty: 'EC', crv: 'P-256', x: '3Efd-T653eQhkYJ_uf2V5pfErSHNEGHsFECAeMQTXSk', y: 'lxKv6re9tTh4YQ_hxXCJIPAWoI3Pzm5F_97HEByyFqc' }, m = document.getElementById('m'), r = document.getElementById('r')
 r.onclick = () => location.reload()
 const yoq = (t) => { m.textContent = t; r.hidden = false }, bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
@@ -19,9 +20,9 @@ const get = (u, ms) => { const c = new AbortController(); setTimeout(() => c.abo
 ;(async () => {
   let raw; try { const x = await get('https://ntfy.sh/' + KANAL + '/json?poll=1&since=12h', 15000); if (!x.ok) throw 0; raw = await x.text() } catch { return yoq('Internetni tekshirib, qayta urinib ko‘ring.') }
   const key = await crypto.subtle.importKey('jwk', OCHIQ, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']); let best = null
-  for (const line of raw.trim().split('\n').slice(-60)) try { const d = JSON.parse(JSON.parse(line).message); if (/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(d.u) && !(best && d.t <= best.t) && await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, bytes(d.s), new TextEncoder().encode(d.u + '|' + d.t))) best = d } catch { }
+  for (const line of raw.trim().split('\n').slice(-60)) try { const d = JSON.parse(JSON.parse(line).message); if (/^https:\/\/[a-z0-9-]+\.(trycloudflare\.com|lhr\.life)$/.test(d.u) && !(best && d.t <= best.t) && await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, bytes(d.s), new TextEncoder().encode(d.u + '|' + d.t))) best = d } catch { }
   if (!best) return yoq('CRM hozir yopiq. Kompyuter yoniqligini tekshiring.')
-  for (let i = 0; i < 3; i++) { try { const x = await get(best.u + '/api/bor', 8000); if (x.ok && (await x.json()).crm === 'tartib') { const p = new URLSearchParams(location.search).get('p') || '/'; return location.replace(best.u + (/^\/[\w.-]*$/.test(p) ? p : '/') + location.hash) } } catch { } await new Promise((o) => setTimeout(o, 1500)) }
+  for (let i = 0; i < 3; i++) { try { const x = await get(best.u + '/api/bor', 8000); if (x.ok && (await x.json()).crm === 'tartib') { const p = new URLSearchParams(location.search).get('p') || '/'; return location.replace(/^\/[\w.-]+$/.test(p) ? best.u + p + location.hash : best.u + '/#~' + (kalit ? 'k=' + kalit : 'yangi') + '~' + location.hash.slice(1)) } } catch { } await new Promise((o) => setTimeout(o, 1500)) }
   yoq('CRM hozir yopiq. Kompyuter yoniqligini tekshiring.')
 })()
 </script>
